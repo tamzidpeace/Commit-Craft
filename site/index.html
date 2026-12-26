@@ -1,0 +1,1744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CommitCraft — AI Git Commit Message Generator for VS Code</title>
+  <meta name="description" content="CommitCraft is a lightweight, BYOK VS Code extension that reads your staged Git diff and writes detailed Conventional Commit messages directly into Source Control using Gemini 2.5 Flash." />
+  <meta name="keywords" content="CommitCraft, VS Code extension, AI git commit message, conventional commits, Gemini 2.5 Flash, git diff, developer tool, open source, MIT, Arafat Kamal" />
+  <meta name="author" content="Arafat Kamal (tamzidpeace)" />
+  <meta name="theme-color" content="#061121" />
+  <link rel="canonical" href="https://tamzidpeace.github.io/Commit-Craft/" />
+  <link rel="icon" type="image/png" href="./assets/icon.png" />
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="CommitCraft" />
+  <meta property="og:title" content="CommitCraft — Stage Your Diff. Let AI Craft the Commit." />
+  <meta property="og:description" content="Open-source VS Code extension that analyzes staged Git diffs and writes structured Conventional Commits directly into Source Control. BYOK privacy, zero proxy, MIT licensed." />
+  <meta property="og:url" content="https://tamzidpeace.github.io/Commit-Craft/" />
+  <meta property="og:image" content="https://tamzidpeace.github.io/Commit-Craft/assets/icon.png" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="CommitCraft — AI Git Commit Message Generator for VS Code" />
+  <meta name="twitter:description" content="Analyze git diff --staged and inject detailed Conventional Commits directly into VS Code Source Control. BYOK with Gemini 2.5 Flash." />
+  <meta name="twitter:image" content="https://tamzidpeace.github.io/Commit-Craft/assets/icon.png" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+
+  <!-- JSON-LD Structured Data -->
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "CommitCraft",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Windows, macOS, Linux (Visual Studio Code ^1.103.0)",
+      "softwareVersion": "0.0.1-beta",
+      "license": "https://opensource.org/licenses/MIT",
+      "url": "https://tamzidpeace.github.io/Commit-Craft/",
+      "downloadUrl": "https://github.com/tamzidpeace/Commit-Craft/releases/tag/v0.0.1-beta",
+      "codeRepository": "https://github.com/tamzidpeace/Commit-Craft",
+      "description": "VS Code extension that reads staged Git diffs and generates structured Conventional Commit messages with AI (Gemini 2.5 Flash, BYOK).",
+      "author": {
+        "@type": "Person",
+        "name": "Arafat Kamal",
+        "url": "https://curious-arafat.vercel.app/"
+      },
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --bg: #050f1d;
+      --bg-elevated: #0a192f;
+      --surface: #0e223d;
+      --surface-soft: rgba(14, 34, 61, 0.72);
+      --editor: #040b16;
+      --border: rgba(24, 194, 176, 0.18);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --teal: #18c2b0;
+      --emerald: #22c57e;
+      --amber: #ff9422;
+      --amber-soft: #ffb454;
+      --rose: #f87171;
+      --text: #ecf6f9;
+      --text-secondary: #98b3c7;
+      --text-muted: #627f96;
+      --font-display: 'Syne', sans-serif;
+      --font-body: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      --radius: 14px;
+      --radius-sm: 9px;
+      --shadow-xl: 0 28px 70px rgba(2, 8, 18, 0.72), 0 0 0 1px rgba(24, 194, 176, 0.14);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100vh;
+      overflow-x: hidden;
+      background:
+        radial-gradient(900px 520px at 14% -4%, rgba(24, 194, 176, 0.14), transparent 62%),
+        radial-gradient(760px 480px at 88% 8%, rgba(255, 148, 34, 0.11), transparent 60%),
+        linear-gradient(180deg, #061224 0%, #050f1d 48%, #040b16 100%);
+      line-height: 1.62;
+    }
+
+    /* Subtle git-gutter coordinate grid */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        linear-gradient(to right, rgba(24, 194, 176, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(24, 194, 176, 0.035) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: radial-gradient(ellipse 85% 65% at 50% 18%, #000 35%, transparent 100%);
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* ─── Header ─────────────────────────────────────────────── */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: rgba(5, 15, 29, 0.8);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      height: 70px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      box-shadow: 0 6px 18px rgba(24, 194, 176, 0.25);
+    }
+
+    .brand-tag {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 500;
+      color: var(--teal);
+      background: rgba(24, 194, 176, 0.12);
+      border: 1px solid rgba(24, 194, 176, 0.28);
+      padding: 2px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .nav-links a:hover {
+      color: var(--text);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+      transition: transform 0.16s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--amber) 0%, #f97316 100%);
+      color: #091322;
+      box-shadow: 0 10px 26px rgba(255, 148, 34, 0.28);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 32px rgba(255, 148, 34, 0.38);
+    }
+
+    .btn-teal {
+      background: linear-gradient(135deg, var(--teal) 0%, var(--emerald) 100%);
+      color: #04131c;
+      box-shadow: 0 10px 26px rgba(24, 194, 176, 0.25);
+    }
+
+    .btn-teal:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 32px rgba(24, 194, 176, 0.36);
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: var(--border-subtle);
+      color: var(--text);
+    }
+
+    .btn-ghost:hover {
+      border-color: rgba(24, 194, 176, 0.42);
+      background: rgba(24, 194, 176, 0.08);
+    }
+
+    /* ─── Hero ───────────────────────────────────────────────── */
+    .hero {
+      padding: 58px 0 42px;
+    }
+
+    .hero-top {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 32px;
+      align-items: end;
+      margin-bottom: 34px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--amber-soft);
+      background: rgba(255, 148, 34, 0.1);
+      border: 1px solid rgba(255, 148, 34, 0.28);
+      padding: 6px 12px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+    }
+
+    .eyebrow-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--teal);
+      box-shadow: 0 0 10px var(--teal);
+    }
+
+    h1 {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(2.35rem, 4.7vw, 3.85rem);
+      line-height: 1.04;
+      letter-spacing: -0.03em;
+      color: var(--text);
+    }
+
+    h1 .accent-teal {
+      color: var(--teal);
+    }
+
+    h1 .accent-amber {
+      color: var(--amber);
+    }
+
+    .hero-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .hero-desc {
+      color: var(--text-secondary);
+      font-size: 1.04rem;
+      max-width: 52ch;
+    }
+
+    .hero-cta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .trust-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 20px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .trust-strip span {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .trust-strip span::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--teal);
+      opacity: 0.85;
+    }
+
+    /* ─── Interactive VS Code Workbench ──────────────────────── */
+    .workbench {
+      background: var(--editor);
+      border-radius: 16px;
+      border: 1px solid rgba(24, 194, 176, 0.24);
+      box-shadow: var(--shadow-xl);
+      overflow: hidden;
+      animation: fadeUp 0.6s ease both;
+    }
+
+    .wb-titlebar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 11px 16px;
+      background: #071426;
+      border-bottom: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+
+    .wb-dots {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .wb-dots i {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      display: block;
+    }
+
+    .wb-dots i:nth-child(1) { background: #ef4444; opacity: 0.85; }
+    .wb-dots i:nth-child(2) { background: #f59e0b; opacity: 0.85; }
+    .wb-dots i:nth-child(3) { background: #22c57e; opacity: 0.85; }
+
+    .wb-title-center {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-secondary);
+    }
+
+    .wb-title-center code {
+      color: var(--teal);
+      background: rgba(24, 194, 176, 0.1);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .wb-presets {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .preset-btn {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-secondary);
+      transition: all 0.16s ease;
+    }
+
+    .preset-btn:hover {
+      border-color: rgba(24, 194, 176, 0.45);
+      color: var(--text);
+    }
+
+    .preset-btn.active {
+      background: rgba(24, 194, 176, 0.16);
+      border-color: var(--teal);
+      color: var(--text);
+    }
+
+    .wb-body {
+      display: grid;
+      grid-template-columns: 48px minmax(295px, 0.92fr) minmax(0, 1.38fr);
+      min-height: 440px;
+    }
+
+    /* VS Code Activity Bar */
+    .wb-activity {
+      background: #061020;
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px 0;
+      gap: 18px;
+    }
+
+    .act-icon {
+      position: relative;
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      color: var(--text-muted);
+    }
+
+    .act-icon.active {
+      color: var(--teal);
+      background: rgba(24, 194, 176, 0.1);
+    }
+
+    .act-icon.active::before {
+      content: "";
+      position: absolute;
+      left: -7px;
+      top: 5px;
+      bottom: 5px;
+      width: 2.5px;
+      border-radius: 4px;
+      background: var(--teal);
+    }
+
+    .act-badge {
+      position: absolute;
+      right: 1px;
+      bottom: 1px;
+      background: var(--amber);
+      color: #061121;
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      font-weight: 700;
+      line-height: 1;
+      padding: 2px 4px;
+      border-radius: 999px;
+    }
+
+    /* Source Control Sidebar */
+    .wb-scm {
+      background: #081528;
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      padding: 14px;
+      gap: 12px;
+    }
+
+    .scm-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .scm-craft-icon-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 148, 34, 0.48);
+      background: rgba(255, 148, 34, 0.14);
+      color: var(--amber-soft);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: none;
+      letter-spacing: 0;
+      transition: all 0.18s ease;
+    }
+
+    .scm-craft-icon-btn:hover {
+      background: var(--amber);
+      color: #050f1d;
+    }
+
+    .scm-input-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .scm-textarea {
+      width: 100%;
+      min-height: 205px;
+      resize: vertical;
+      background: #040c18;
+      border: 1px solid rgba(24, 194, 176, 0.28);
+      border-radius: 9px;
+      padding: 12px;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      line-height: 1.55;
+      outline: none;
+    }
+
+    .scm-textarea:focus {
+      border-color: var(--teal);
+      box-shadow: 0 0 0 3px rgba(24, 194, 176, 0.14);
+    }
+
+    .scm-actions {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+    }
+
+    .scm-commit-btn {
+      background: linear-gradient(135deg, var(--teal), var(--emerald));
+      color: #04131c;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+
+    .scm-copy-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      border-radius: 8px;
+      padding: 8px 11px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+    }
+
+    .scm-copy-btn:hover {
+      color: var(--text);
+      border-color: rgba(24, 194, 176, 0.45);
+    }
+
+    .scm-staged-list {
+      margin-top: 2px;
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .scm-staged-title {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .staged-file {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: rgba(24, 194, 176, 0.06);
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      color: var(--text-secondary);
+    }
+
+    .staged-file .flag {
+      color: var(--emerald);
+      font-weight: 700;
+      font-size: 0.7rem;
+    }
+
+    /* Diff Editor Pane */
+    .wb-diff {
+      display: flex;
+      flex-direction: column;
+      background: #040b16;
+      min-width: 0;
+    }
+
+    .diff-tabbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 14px;
+      background: #061224;
+      border-bottom: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+    }
+
+    .diff-file-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text);
+    }
+
+    .diff-stats {
+      display: inline-flex;
+      gap: 8px;
+      font-size: 0.72rem;
+    }
+
+    .stat-add { color: var(--emerald); }
+    .stat-del { color: var(--rose); }
+
+    .diff-code {
+      flex: 1;
+      overflow-x: auto;
+      padding: 12px 0;
+      font-family: var(--font-mono);
+      font-size: 0.77rem;
+      line-height: 1.65;
+    }
+
+    .diff-line {
+      display: grid;
+      grid-template-columns: 44px 20px 1fr;
+      padding: 1px 14px;
+      white-space: pre;
+    }
+
+    .diff-line .ln {
+      color: var(--text-muted);
+      user-select: none;
+      text-align: right;
+      padding-right: 12px;
+    }
+
+    .diff-line.hunk {
+      color: #60a5fa;
+      background: rgba(96, 165, 250, 0.07);
+      margin: 4px 0;
+    }
+
+    .diff-line.add {
+      background: rgba(34, 197, 126, 0.12);
+      color: #bbf7d0;
+    }
+
+    .diff-line.add .sig { color: var(--emerald); font-weight: 700; }
+
+    .diff-line.del {
+      background: rgba(248, 113, 113, 0.11);
+      color: #fecaca;
+    }
+
+    .diff-line.del .sig { color: var(--rose); font-weight: 700; }
+
+    .diff-line.ctx {
+      color: var(--text-secondary);
+    }
+
+    /* VS Code Bottom Status + Toast */
+    .wb-statusbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 7px 14px;
+      background: #0a2039;
+      border-top: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+    }
+
+    .status-left, .status-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .status-toast {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--teal);
+    }
+
+    .spinner-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--amber);
+      opacity: 0.9;
+    }
+
+    .spinner-dot.pulsing {
+      animation: pulse 0.8s ease-in-out infinite;
+    }
+
+    /* ─── Sections ───────────────────────────────────────────── */
+    section {
+      padding: 68px 0;
+    }
+
+    .section-head {
+      max-width: 680px;
+      margin-bottom: 36px;
+    }
+
+    .section-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--teal);
+      margin-bottom: 10px;
+    }
+
+    h2 {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(1.75rem, 3.2vw, 2.55rem);
+      letter-spacing: -0.025em;
+      line-height: 1.12;
+      margin-bottom: 12px;
+    }
+
+    .section-sub {
+      color: var(--text-secondary);
+      font-size: 1rem;
+    }
+
+    /* 3-Step Pipeline */
+    .pipeline-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .step-card {
+      background: var(--surface-soft);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius);
+      padding: 26px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .step-card:hover {
+      border-color: rgba(24, 194, 176, 0.36);
+      transform: translateY(-2px);
+    }
+
+    .step-num {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--amber-soft);
+      background: rgba(255, 148, 34, 0.12);
+      border: 1px solid rgba(255, 148, 34, 0.28);
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 6px;
+      margin-bottom: 16px;
+    }
+
+    .step-card h3 {
+      font-family: var(--font-display);
+      font-size: 1.2rem;
+      margin-bottom: 10px;
+    }
+
+    .step-card p {
+      color: var(--text-secondary);
+      font-size: 0.94rem;
+    }
+
+    .step-card code {
+      font-family: var(--font-mono);
+      font-size: 0.82em;
+      color: var(--teal);
+      background: rgba(24, 194, 176, 0.1);
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    /* Feature Bento */
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .bento-card {
+      background: linear-gradient(180deg, rgba(14, 34, 61, 0.72) 0%, rgba(7, 20, 38, 0.85) 100%);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius);
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .bento-card.wide {
+      grid-column: span 2;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 28px;
+      align-items: center;
+    }
+
+    .bento-badge {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--teal);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .bento-card h3 {
+      font-family: var(--font-display);
+      font-size: 1.28rem;
+      line-height: 1.2;
+    }
+
+    .bento-card p {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+    }
+
+    .service-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+    }
+
+    .service-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: 9px;
+      background: #040c18;
+      border: 1px solid rgba(24, 194, 176, 0.2);
+    }
+
+    .service-pill strong {
+      color: var(--text);
+    }
+
+    .service-pill span {
+      color: var(--text-muted);
+    }
+
+    /* Providers Matrix */
+    .provider-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .provider-card {
+      background: var(--surface-soft);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .provider-card.featured {
+      border-color: rgba(24, 194, 176, 0.5);
+      background: linear-gradient(180deg, rgba(24, 194, 176, 0.12) 0%, rgba(10, 25, 47, 0.9) 100%);
+      box-shadow: 0 14px 36px rgba(24, 194, 176, 0.12);
+    }
+
+    .provider-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .provider-name {
+      font-family: var(--font-display);
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .pill-live {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      color: #04131c;
+      background: var(--teal);
+      font-weight: 600;
+    }
+
+    .pill-planned {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      color: var(--amber-soft);
+      background: rgba(255, 148, 34, 0.12);
+      border: 1px solid rgba(255, 148, 34, 0.26);
+    }
+
+    .provider-meta {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .provider-card p {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+    }
+
+    /* Install & Settings */
+    .install-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .code-card {
+      background: #040c18;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .code-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: #08172b;
+      border-bottom: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+
+    .copy-mini {
+      background: rgba(24, 194, 176, 0.12);
+      border: 1px solid rgba(24, 194, 176, 0.3);
+      color: var(--teal);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      font-weight: 600;
+    }
+
+    .copy-mini:hover {
+      background: var(--teal);
+      color: #04131c;
+    }
+
+    .code-card pre {
+      padding: 18px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      line-height: 1.68;
+      color: #d6eef4;
+      flex: 1;
+    }
+
+    .code-card .c-com { color: var(--text-muted); }
+    .code-card .c-key { color: var(--teal); }
+    .code-card .c-str { color: var(--amber-soft); }
+
+    .install-banner {
+      margin-top: 20px;
+      padding: 24px 28px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(255, 148, 34, 0.3);
+      background: linear-gradient(120deg, rgba(255, 148, 34, 0.1) 0%, rgba(24, 194, 176, 0.08) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .install-banner h3 {
+      font-family: var(--font-display);
+      font-size: 1.2rem;
+      margin-bottom: 4px;
+    }
+
+    .install-banner p {
+      color: var(--text-secondary);
+      font-size: 0.92rem;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border-subtle);
+      padding: 34px 0 46px;
+      margin-top: 24px;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+    }
+
+    .footer-links a:hover {
+      color: var(--teal);
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.45); opacity: 0.55; }
+    }
+
+    /* Responsive */
+    @media (max-width: 980px) {
+      .hero-top {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+      .wb-body {
+        grid-template-columns: 1fr;
+      }
+      .wb-activity {
+        display: none;
+      }
+      .wb-scm {
+        border-right: none;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+      .pipeline-grid {
+        grid-template-columns: 1fr;
+      }
+      .bento-grid,
+      .bento-card.wide,
+      .install-grid {
+        grid-template-columns: 1fr;
+      }
+      .bento-card.wide {
+        grid-column: span 1;
+      }
+      .provider-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .nav-links {
+        display: none;
+      }
+      .brand-tag {
+        display: none;
+      }
+      .provider-grid {
+        grid-template-columns: 1fr;
+      }
+      .wb-titlebar {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand">
+        <img src="./assets/icon.png" alt="CommitCraft extension icon" width="34" height="34" />
+        <span>CommitCraft</span>
+        <span class="brand-tag">v0.0.1-beta · MIT</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#workbench">Workbench</a>
+        <a href="#workflow">Workflow</a>
+        <a href="#providers">Providers</a>
+        <a href="#install">Install</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-ghost" href="https://github.com/tamzidpeace/Commit-Craft" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="btn btn-primary" href="#install">Install VSIX</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container">
+        <div class="hero-top">
+          <div>
+            <div class="eyebrow">
+              <span class="eyebrow-dot" aria-hidden="true"></span>
+              <span>VS Code Extension · Conventional Commits</span>
+            </div>
+            <h1>
+              Stage your diff.<br />
+              Let AI <span class="accent-amber">craft</span> the <span class="accent-teal">commit</span>.
+            </h1>
+          </div>
+          <div class="hero-copy">
+            <p class="hero-desc">
+              CommitCraft reads your <code>git diff --staged</code> right inside VS Code, generates a clear Conventional Commit with subject line and bulleted reasoning via Gemini 2.5 Flash, and inserts it straight into Source Control.
+            </p>
+            <div class="hero-cta">
+              <a class="btn btn-primary" href="https://github.com/tamzidpeace/Commit-Craft/releases/tag/v0.0.1-beta" target="_blank" rel="noopener noreferrer">
+                Download v0.0.1-beta (.vsix)
+              </a>
+              <a class="btn btn-teal" href="#workbench">Try Interactive Workbench</a>
+              <a class="btn btn-ghost" href="https://github.com/tamzidpeace/Commit-Craft" target="_blank" rel="noopener noreferrer">Source Code</a>
+            </div>
+            <div class="trust-strip">
+              <span>VS Code ^1.103.0</span>
+              <span>BYOK Local Settings</span>
+              <span>Zero Proxy Server</span>
+              <span>MIT Open Source</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive VS Code Source Control Workbench -->
+        <div id="workbench" class="workbench" role="region" aria-label="Interactive CommitCraft VS Code workbench demo">
+          <div class="wb-titlebar">
+            <div class="wb-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="wb-title-center">
+              <span>Visual Studio Code —</span>
+              <code>git diff --staged</code>
+            </div>
+            <div class="wb-presets" role="tablist" aria-label="Staged diff presets">
+              <button type="button" class="preset-btn active" role="tab" aria-selected="true" data-preset="refactor">refactor(discount)</button>
+              <button type="button" class="preset-btn" role="tab" aria-selected="false" data-preset="fix">fix(auth)</button>
+              <button type="button" class="preset-btn" role="tab" aria-selected="false" data-preset="feat">feat(report)</button>
+            </div>
+          </div>
+
+          <div class="wb-body">
+            <!-- Activity Bar -->
+            <div class="wb-activity" aria-hidden="true">
+              <div class="act-icon" title="Explorer">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              </div>
+              <div class="act-icon active" title="Source Control">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" y1="9" x2="6" y2="21"/></svg>
+                <span class="act-badge" id="staged-count">2</span>
+              </div>
+              <div class="act-icon" title="Extensions">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+              </div>
+            </div>
+
+            <!-- Source Control Sidebar -->
+            <div class="wb-scm">
+              <div class="scm-header">
+                <span>Source Control</span>
+                <button type="button" class="scm-craft-icon-btn" id="craft-trigger" title="CommitCraft: Generate Commit Message">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                  <span>Craft Commit</span>
+                </button>
+              </div>
+
+              <div class="scm-input-wrap">
+                <textarea id="scm-commit-box" class="scm-textarea" aria-label="VS Code commit message input box" spellcheck="false"></textarea>
+                <div class="scm-actions">
+                  <button type="button" class="scm-commit-btn" id="craft-primary-btn">
+                    <span>✦ Regenerate with Gemini 2.5 Flash</span>
+                  </button>
+                  <button type="button" class="scm-copy-btn" id="copy-commit-btn">Copy</button>
+                </div>
+              </div>
+
+              <div class="scm-staged-list">
+                <div class="scm-staged-title">
+                  <span>Staged Changes</span>
+                  <span id="staged-summary">2 files</span>
+                </div>
+                <div id="staged-files-container"></div>
+              </div>
+            </div>
+
+            <!-- Staged Diff Viewer -->
+            <div class="wb-diff">
+              <div class="diff-tabbar">
+                <span class="diff-file-pill">
+                  <span style="color: var(--amber);">M</span>
+                  <span id="diff-filename">app/Jobs/DiscountItemMaterializedViewRefreshJob.php (Index)</span>
+                </span>
+                <span class="diff-stats">
+                  <span class="stat-add" id="diff-adds">+24</span>
+                  <span class="stat-del" id="diff-dels">-18</span>
+                </span>
+              </div>
+              <div class="diff-code" id="diff-code-view" aria-live="polite"></div>
+            </div>
+          </div>
+
+          <div class="wb-statusbar">
+            <div class="status-left">
+              <span>⎇ main</span>
+              <span class="status-toast" id="wb-status-msg">
+                <span class="spinner-dot" id="wb-spinner"></span>
+                <span id="wb-status-text">Ready — click Craft Commit to analyze staged diff</span>
+              </span>
+            </div>
+            <div class="status-right">
+              <span>provider: gemini</span>
+              <span>model: gemini-2.5-flash</span>
+              <span>CommitCraft v0.0.1</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3-Step Workflow -->
+    <section id="workflow">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-kicker">01 · Zero-Friction Workflow</p>
+          <h2>From <code>git add</code> to clean history in 3 seconds.</h2>
+          <p class="section-sub">
+            No context switching, no copy-pasting diffs into browser chat tabs. CommitCraft hooks natively into VS Code's built-in Git extension API.
+          </p>
+        </div>
+
+        <div class="pipeline-grid">
+          <article class="step-card">
+            <span class="step-num">STEP 01</span>
+            <h3>Stage your changes</h3>
+            <p>
+              CommitCraft uses <code>simple-git</code> to inspect <code>git diff --staged</code> exclusively, so unfinished work in your working tree never pollutes the commit message.
+            </p>
+          </article>
+
+          <article class="step-card">
+            <span class="step-num">STEP 02</span>
+            <h3>Click pencil or run command</h3>
+            <p>
+              Hit the pencil action icon in the Source Control title bar (<code>scm/title</code>) or press <code>Ctrl/Cmd + Shift + P</code> and run <code>Generate commit</code>.
+            </p>
+          </article>
+
+          <article class="step-card">
+            <span class="step-num">STEP 03</span>
+            <h3>Review &amp; commit</h3>
+            <p>
+              The generated Conventional Commit is inserted directly into <code>repository.inputBox.value</code> via <code>vscode.git</code> API v1 — review, tweak if needed, and press Commit.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture & Craft Bento -->
+    <section id="architecture">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-kicker">02 · Built for Real Engineering Repos</p>
+          <h2>Opinionated commit craft, decoupled TypeScript core.</h2>
+        </div>
+
+        <div class="bento-grid">
+          <article class="bento-card">
+            <span class="bento-badge">Prompt Craft</span>
+            <h3>Structured Conventional Commits</h3>
+            <p>
+              Prompts enforce imperative present-tense subject lines (<code>type(scope): subject</code>), a concise context summary, and bulleted notes explaining <em>what</em> changed and <em>why</em> — backed by real production examples.
+            </p>
+          </article>
+
+          <article class="bento-card">
+            <span class="bento-badge">Privacy · BYOK</span>
+            <h3>Your API key stays on your machine</h3>
+            <p>
+              Configure <code>commitcraft.apiKey</code> in local VS Code settings. Requests go straight from your editor to the AI provider — zero telemetry, zero middleware server, zero account sign-up.
+            </p>
+          </article>
+
+          <article class="bento-card wide">
+            <div>
+              <span class="bento-badge">Clean Extension Architecture</span>
+              <h3>Decoupled services with typed error guards</h3>
+              <p style="margin-top: 10px;">
+                Refactored into clean TypeScript service interfaces with cancellable progress notifications (<code>vscode.window.withProgress</code>), duplicate-generation locking, and explicit error messages when Git is missing, no files are staged, or an API key hasn't been configured.
+              </p>
+            </div>
+            <div class="service-stack">
+              <div class="service-pill">
+                <strong>SimpleGitService</strong>
+                <span>src/gitService.ts → git diff --staged</span>
+              </div>
+              <div class="service-pill">
+                <strong>CommitMessageGenerator</strong>
+                <span>src/aiService.ts → @google/genai</span>
+              </div>
+              <div class="service-pill">
+                <strong>VsCodeServiceImpl</strong>
+                <span>src/vscodeService.ts → vscode.git API v1</span>
+              </div>
+              <div class="service-pill">
+                <strong>Typed Domain Errors</strong>
+                <span>src/errors.ts → 7 explicit guard classes</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Providers Matrix -->
+    <section id="providers">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-kicker">03 · Multi-Provider Architecture</p>
+          <h2>Powered by Gemini today. Ready for multi-LLM tomorrow.</h2>
+          <p class="section-sub">
+            <code>commitcraft.provider</code> is built on a pluggable provider schema so you can switch models cleanly as adapters land.
+          </p>
+        </div>
+
+        <div class="provider-grid">
+          <article class="provider-card featured">
+            <div class="provider-top">
+              <span class="provider-name">Gemini</span>
+              <span class="pill-live">Active</span>
+            </div>
+            <span class="provider-meta">gemini-2.5-flash · @google/genai</span>
+            <p>Default provider out of the box. Fast, accurate staged-diff summarization with generous free-tier API keys.</p>
+          </article>
+
+          <article class="provider-card">
+            <div class="provider-top">
+              <span class="provider-name">OpenAI</span>
+              <span class="pill-planned">Roadmap</span>
+            </div>
+            <span class="provider-meta">provider: "openai"</span>
+            <p>Registered in extension settings schema; adapter planned on the shared <code>AiCommitMessageGenerator</code> interface.</p>
+          </article>
+
+          <article class="provider-card">
+            <div class="provider-top">
+              <span class="provider-name">Claude</span>
+              <span class="pill-planned">Roadmap</span>
+            </div>
+            <span class="provider-meta">provider: "claude"</span>
+            <p>Registered in extension settings schema for Anthropic API key bring-your-own-key support.</p>
+          </article>
+
+          <article class="provider-card">
+            <div class="provider-top">
+              <span class="provider-name">Qwen</span>
+              <span class="pill-planned">Roadmap</span>
+            </div>
+            <span class="provider-meta">provider: "qwen"</span>
+            <p>Registered in extension settings schema for Qwen coding model adapters.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Install & Configuration -->
+    <section id="install">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-kicker">04 · Install in 60 Seconds</p>
+          <h2>Install the VSIX and paste your Gemini API key.</h2>
+        </div>
+
+        <div class="install-grid">
+          <div class="code-card">
+            <div class="code-card-head">
+              <span>Terminal — Install VSIX or Build from Source</span>
+              <button type="button" class="copy-mini" data-copy="code --install-extension commitcraft-0.0.1.vsix">Copy CLI</button>
+            </div>
+            <pre><span class="c-com"># 1. Install downloaded .vsix in VS Code</span>
+code --install-extension commitcraft-0.0.1.vsix
+
+<span class="c-com"># Or build from source</span>
+git clone https://github.com/tamzidpeace/Commit-Craft.git
+cd Commit-Craft
+npm install &amp;&amp; npm run compile</pre>
+          </div>
+
+          <div class="code-card">
+            <div class="code-card-head">
+              <span>VS Code settings.json</span>
+              <button type="button" class="copy-mini" data-copy='{
+  "commitcraft.provider": "gemini",
+  "commitcraft.apiKey": "YOUR_GEMINI_API_KEY"
+}'>Copy JSON</button>
+            </div>
+            <pre>{
+  <span class="c-key">"commitcraft.provider"</span>: <span class="c-str">"gemini"</span>,
+  <span class="c-key">"commitcraft.apiKey"</span>: <span class="c-str">"YOUR_GEMINI_API_KEY"</span>
+}
+
+<span class="c-com">// Tip: Open Settings (Cmd/Ctrl + ,) → search "CommitCraft"</span></pre>
+          </div>
+        </div>
+
+        <div class="install-banner">
+          <div>
+            <h3>Ready to upgrade your Git commit history?</h3>
+            <p>Grab the <code>v0.0.1-beta</code> VSIX package or inspect the TypeScript source on GitHub — free and MIT licensed.</p>
+          </div>
+          <div class="hero-cta">
+            <a class="btn btn-primary" href="https://drive.google.com/file/d/13ZXemYwXiiZVI33CPh1z6wYAuqgzxwQ2/view?usp=sharing" target="_blank" rel="noopener noreferrer">Download VSIX Package</a>
+            <a class="btn btn-ghost" href="https://github.com/tamzidpeace/Commit-Craft/releases/tag/v0.0.1-beta" target="_blank" rel="noopener noreferrer">Release Notes</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>
+        <strong>CommitCraft</strong> · Open-source VS Code extension built by
+        <a href="https://curious-arafat.vercel.app/" target="_blank" rel="noopener noreferrer" style="color: var(--teal);">Arafat Kamal</a> · MIT License
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/tamzidpeace/Commit-Craft" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/tamzidpeace/Commit-Craft/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/tamzidpeace/Commit-Craft/issues" target="_blank" rel="noopener noreferrer">Issues</a>
+        <a href="https://curious-arafat.vercel.app/apps" target="_blank" rel="noopener noreferrer">More Apps</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const PRESETS = {
+      refactor: {
+        filename: "app/Jobs/DiscountItemMaterializedViewRefreshJob.php (Index)",
+        adds: "+24",
+        dels: "-18",
+        files: [
+          { name: "DiscountItemMaterializedViewRefreshJob.php", flag: "A" },
+          { name: "DiscountStoreController.php", flag: "M" },
+          { name: "2025_08_drop_discount_triggers.php", flag: "M" }
+        ],
+        diff: [
+          { type: "hunk", ln: "@@", sig: "", text: "@@ -14,9 +14,15 @@ class DiscountStoreController" },
+          { type: "ctx", ln: "14", sig: " ", text: "  public function store(StoreDiscountRequest $request)" },
+          { type: "ctx", ln: "15", sig: " ", text: "  {" },
+          { type: "del", ln: "16", sig: "-", text: "    // Relies on DB trigger to refresh discount_items view" },
+          { type: "del", ln: "17", sig: "-", text: "    $discount = $this->service->create($request->validated());" },
+          { type: "add", ln: "16", sig: "+", text: "    $discount = $this->service->create($request->validated());" },
+          { type: "add", ln: "17", sig: "+", text: "    DiscountItemMaterializedViewRefreshJob::dispatch();" },
+          { type: "ctx", ln: "18", sig: " ", text: "    return new DiscountResource($discount);" },
+          { type: "ctx", ln: "19", sig: " ", text: "  }" },
+          { type: "hunk", ln: "@@", sig: "", text: "@@ -1,6 +1,11 @@ database/migrations/drop_triggers.php" },
+          { type: "del", ln: "12", sig: "-", text: "    DB::unprepared($this->createRefreshFunctionAndTrigger());" },
+          { type: "add", ln: "12", sig: "+", text: "    DB::unprepared('DROP TRIGGER IF EXISTS refresh_discount_items');" },
+          { type: "add", ln: "13", sig: "+", text: "    // Concurrent refresh now orchestrated via queue worker" }
+        ],
+        commit: `refactor(discount): use job for materialized view refresh instead of triggers
+
+Moves discount_items materialized view refreshes from database triggers into a queued Laravel job for predictable performance and observability.
+
+- Remove legacy database trigger and trigger-creation helpers from migration
+- Introduce DiscountItemMaterializedViewRefreshJob for concurrent view refreshes
+- Dispatch refresh job from DiscountStoreController on create and status changes`
+      },
+      fix: {
+        filename: "src/auth/tokenGuard.ts (Index)",
+        adds: "+19",
+        dels: "-6",
+        files: [
+          { name: "src/auth/tokenGuard.ts", flag: "M" },
+          { name: "src/auth/sessionStore.ts", flag: "M" }
+        ],
+        diff: [
+          { type: "hunk", ln: "@@", sig: "", text: "@@ -28,10 +28,18 @@ export async function getValidToken()" },
+          { type: "ctx", ln: "28", sig: " ", text: "  if (!isExpiringSoon(current)) return current.accessToken;" },
+          { type: "del", ln: "29", sig: "-", text: "  const refreshed = await requestNewToken(current.refreshToken);" },
+          { type: "del", ln: "30", sig: "-", text: "  saveSession(refreshed);" },
+          { type: "add", ln: "29", sig: "+", text: "  if (!inFlightRefresh) {" },
+          { type: "add", ln: "30", sig: "+", text: "    inFlightRefresh = requestNewToken(current.refreshToken)" },
+          { type: "add", ln: "31", sig: "+", text: "      .then((next) => { saveSession(next); return next.accessToken; })" },
+          { type: "add", ln: "32", sig: "+", text: "      .finally(() => { inFlightRefresh = null; });" },
+          { type: "add", ln: "33", sig: "+", text: "  }" },
+          { type: "add", ln: "34", sig: "+", text: "  return inFlightRefresh;" },
+          { type: "ctx", ln: "35", sig: " ", text: "}" }
+        ],
+        commit: `fix(auth): deduplicate concurrent OIDC token refresh requests
+
+Prevents parallel API calls from invalidating rotating refresh tokens by sharing a single in-flight refresh promise across callers.
+
+- Cache active refresh promise in tokenGuard.ts until settlement
+- Clear inFlightRefresh in finally block so failed attempts can retry cleanly
+- Preserve atomic session updates in sessionStore.ts`
+      },
+      feat: {
+        filename: "app/Repositories/ProductRepository.php (Index)",
+        adds: "+14",
+        dels: "-3",
+        files: [
+          { name: "app/Repositories/ProductRepository.php", flag: "M" },
+          { name: "sql/sale_overview_view.sql", flag: "M" }
+        ],
+        diff: [
+          { type: "hunk", ln: "@@", sig: "", text: "@@ -64,8 +64,13 @@ class ProductRepository" },
+          { type: "ctx", ln: "64", sig: " ", text: "  public function topSellingVariants(DateRange $range)" },
+          { type: "ctx", ln: "65", sig: " ", text: "  {" },
+          { type: "ctx", ln: "66", sig: " ", text: "    return DB::table('sale_overview')" },
+          { type: "del", ln: "67", sig: "-", text: "      ->whereBetween('sold_at', $range->bounds())" },
+          { type: "add", ln: "67", sig: "+", text: "      ->where('is_rewarded', false)" },
+          { type: "add", ln: "68", sig: "+", text: "      ->whereBetween('sold_at', $range->bounds())" },
+          { type: "ctx", ln: "69", sig: " ", text: "      ->groupBy('variant_id')" },
+          { type: "ctx", ln: "70", sig: " ", text: "      ->orderByDesc('units_sold');" },
+          { type: "ctx", ln: "71", sig: " ", text: "  }" }
+        ],
+        commit: `feat(report): exclude rewarded items from top-selling variants report
+
+Filters promotional freebies and loyalty rewards out of top-selling variant analytics so rankings reflect paid demand accurately.
+
+- Add derived is_rewarded flag from order item meta_data in sale_overview view
+- Filter topSellingVariants query in ProductRepository with where('is_rewarded', false)`
+      }
+    };
+
+    let currentPreset = "refactor";
+    let timerId = null;
+
+    const commitBox = document.getElementById("scm-commit-box");
+    const diffCodeView = document.getElementById("diff-code-view");
+    const diffFilename = document.getElementById("diff-filename");
+    const diffAdds = document.getElementById("diff-adds");
+    const diffDels = document.getElementById("diff-dels");
+    const stagedFilesContainer = document.getElementById("staged-files-container");
+    const stagedCount = document.getElementById("staged-count");
+    const stagedSummary = document.getElementById("staged-summary");
+    const statusText = document.getElementById("wb-status-text");
+    const spinner = document.getElementById("wb-spinner");
+
+    function renderDiff(key) {
+      const data = PRESETS[key];
+      diffFilename.textContent = data.filename;
+      diffAdds.textContent = data.adds;
+      diffDels.textContent = data.dels;
+      stagedCount.textContent = String(data.files.length);
+      stagedSummary.textContent = `${data.files.length} files`;
+
+      stagedFilesContainer.innerHTML = data.files
+        .map(
+          (f) =>
+            `<div class="staged-file"><span>${f.name}</span><span class="flag">${f.flag}</span></div>`
+        )
+        .join("");
+
+      diffCodeView.innerHTML = data.diff
+        .map(
+          (l) =>
+            `<div class="diff-line ${l.type}"><span class="ln">${l.ln}</span><span class="sig">${l.sig}</span><span>${l.text
+              .replace(/&/g, "&amp;")
+              .replace(/</g, "&lt;")
+              .replace(/>/g, "&gt;")}</span></div>`
+        )
+        .join("");
+    }
+
+    function runCraftSimulation(key, instant = false) {
+      if (timerId) {
+        clearTimeout(timerId);
+        timerId = null;
+      }
+      const data = PRESETS[key];
+      if (instant) {
+        commitBox.value = data.commit;
+        spinner.classList.remove("pulsing");
+        statusText.textContent = "Done! Inserted into VS Code Source Control input box.";
+        return;
+      }
+
+      commitBox.value = "";
+      spinner.classList.add("pulsing");
+      statusText.textContent = "Analyzing staged changes (git diff --staged)...";
+
+      timerId = setTimeout(() => {
+        statusText.textContent = "Generating commit message with Gemini 2.5 Flash...";
+        timerId = setTimeout(() => {
+          statusText.textContent = "Inserting commit message into repository.inputBox...";
+          let idx = 0;
+          const text = data.commit;
+          const step = () => {
+            idx = Math.min(text.length, idx + 14);
+            commitBox.value = text.slice(0, idx);
+            if (idx < text.length) {
+              timerId = setTimeout(step, 16);
+            } else {
+              spinner.classList.remove("pulsing");
+              statusText.textContent = "Done! Conventional Commit ready in Source Control.";
+            }
+          };
+          step();
+        }, 420);
+      }, 360);
+    }
+
+    document.querySelectorAll(".preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".preset-btn").forEach((b) => {
+          b.classList.remove("active");
+          b.setAttribute("aria-selected", "false");
+        });
+        btn.classList.add("active");
+        btn.setAttribute("aria-selected", "true");
+        currentPreset = btn.dataset.preset;
+        renderDiff(currentPreset);
+        runCraftSimulation(currentPreset, false);
+      });
+    });
+
+    document.getElementById("craft-trigger").addEventListener("click", () => {
+      runCraftSimulation(currentPreset, false);
+    });
+
+    document.getElementById("craft-primary-btn").addEventListener("click", () => {
+      runCraftSimulation(currentPreset, false);
+    });
+
+    document.getElementById("copy-commit-btn").addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      try {
+        await navigator.clipboard.writeText(commitBox.value);
+        btn.textContent = "Copied ✓";
+        setTimeout(() => (btn.textContent = "Copy"), 1500);
+      } catch {
+        btn.textContent = "Select text";
+      }
+    });
+
+    document.querySelectorAll(".copy-mini").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const orig = btn.textContent;
+        try {
+          await navigator.clipboard.writeText(btn.dataset.copy);
+          btn.textContent = "Copied ✓";
+          setTimeout(() => (btn.textContent = orig), 1500);
+        } catch {
+          btn.textContent = "Error";
+        }
+      });
+    });
+
+    // Initialize immediately with populated first commit so first paint looks complete
+    renderDiff(currentPreset);
+    runCraftSimulation(currentPreset, true);
+  </script>
+</body>
+</html>
